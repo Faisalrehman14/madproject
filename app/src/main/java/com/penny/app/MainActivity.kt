@@ -21,7 +21,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
-private data class Entry(val id: Long, val title: String, val category: String, val amount: Double, val date: String)
+data class Entry(val id: Long, val title: String, val category: String, val amount: Double, val date: String)
 private val green = Color.rgb(40, 107, 79)
 private val ink = Color.rgb(28, 42, 33)
 private val muted = Color.rgb(125, 139, 128)
@@ -102,9 +102,15 @@ class MainActivity : Activity() {
 
     private fun overview(p: LinearLayout) {
         val month = monthEntries(); val inc = month.filter { it.amount > 0 }; val exp = month.filter { it.amount < 0 }
-        val card = card(); card.addView(label("TOTAL BALANCE", 12, Color.WHITE).apply { alpha = .8f })
-        card.addView(label(money(total(entries())), 34, Color.WHITE, true).apply { setPadding(0, dp(9), 0, dp(7)) })
-        card.addView(label("Your money, all in one place", 12, Color.WHITE).apply { alpha = .8f }); p.addView(card)
+        val card = card().apply { background = shape(Color.rgb(35, 91, 67), 19); setPadding(dp(20), dp(19), dp(20), dp(19)); elevation = dp(3).toFloat() }
+        val cardTop = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        cardTop.addView(label("AVAILABLE BALANCE", 11, Color.rgb(209, 230, 215), true), LinearLayout.LayoutParams(0, -2, 1f))
+        cardTop.addView(label("●  PERSONAL", 10, Color.rgb(209, 230, 215), true))
+        card.addView(cardTop)
+        card.addView(label(money(total(entries())), 35, Color.WHITE, true).apply { setPadding(0, dp(9), 0, dp(4)) })
+        val net = total(month)
+        card.addView(label("${if (net >= 0) "↗" else "↘"}  ${money(abs(net))} net cash flow this month", 12, Color.rgb(224, 239, 227)).apply { setPadding(0, dp(2), 0, 0) })
+        p.addView(card)
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(13), 0, dp(13)) }
         row.addView(statCard("Income this month", money(total(inc)), "↙", green), LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(Space(this), LinearLayout.LayoutParams(dp(10), 1))
