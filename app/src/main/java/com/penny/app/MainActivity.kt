@@ -26,6 +26,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
+// App mein bar bar istemal hone wale rang ek jagah rakhe hain.
 private object AppColors {
     val green = Color.rgb(40, 107, 79)
     val darkGreen = Color.rgb(35, 91, 67)
@@ -36,9 +37,10 @@ private object AppColors {
     val red = Color.rgb(190, 91, 72)
 }
 
+// Android app yahan se start hoti hai aur yahin se screens khulti hain.
 class MainActivity : Activity() {
 
-    private lateinit var database: FinanceDatabase
+    private lateinit var database: MoneyDatabase
     private var currentScreen = Screen.OVERVIEW
 
     private val preferences by lazy { getSharedPreferences("penny", MODE_PRIVATE) }
@@ -73,12 +75,14 @@ class MainActivity : Activity() {
         "Health" to 120.0
     )
 
+    // App start par database tayyar karke Overview screen dikhate hain.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        database = FinanceDatabase(this)
+        database = MoneyDatabase(this)
         showCurrentScreen()
     }
 
+    // Current screen, upar ka header aur neeche ka navigation tayyar karta hai.
     private fun showCurrentScreen() {
         window.statusBarColor = AppColors.background
         window.navigationBarColor = AppColors.white
@@ -97,6 +101,7 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    // Status bar ke neeche jagah rakhta hai taa-ke content us ke peeche na chhupay.
     private fun createRootLayout(): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -126,6 +131,7 @@ class MainActivity : Activity() {
         }
     }
 
+    // Screen ka naam, aaj ki date aur Add button dikhata hai.
     private fun createHeader(): View {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -164,6 +170,7 @@ class MainActivity : Activity() {
         }
     }
 
+    // Neeche ke paanch buttons se user doosri screen par ja sakta hai.
     private fun createBottomNavigation(): LinearLayout {
         val navigation = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -204,11 +211,12 @@ class MainActivity : Activity() {
         }
     }
 
+    // Overview mein balance, is mahine ka hisaab aur recent records dikhte hain.
     private fun showOverview(parent: LinearLayout) {
         val monthTransactions = getCurrentMonthTransactions()
         val income = monthTransactions.filter { it.amount > 0 }
         val expenses = monthTransactions.filter { it.amount < 0 }
-        val balance = database.getTransactions().sumOf { it.amount }
+        val balance = database.getEntries().sumOf { it.amount }
         val monthlyNet = monthTransactions.sumOf { it.amount }
 
         parent.addView(createBalanceCard(balance, monthlyNet))
@@ -232,7 +240,7 @@ class MainActivity : Activity() {
             openScreen(Screen.TRANSACTIONS)
         })
 
-        val recentTransactions = database.getTransactions().take(5)
+        val recentTransactions = database.getEntries().take(5)
         if (recentTransactions.isEmpty()) {
             parent.addView(createEmptyCard("No transactions yet", "Add an income or expense to get started."))
         } else {
@@ -277,6 +285,7 @@ class MainActivity : Activity() {
         return card
     }
 
+    // Is screen par tamam records dekh aur income/expense se filter kar sakte hain.
     private fun showTransactions(parent: LinearLayout) {
         parent.addView(makeLabel("Track income and expenses in one place.", 14, AppColors.muted).apply {
             setPadding(0, 0, 0, dp(16))
@@ -295,7 +304,7 @@ class MainActivity : Activity() {
 
         fun updateList(filterPosition: Int) {
             transactionList.removeAllViews()
-            val filteredTransactions = database.getTransactions().filter { transaction ->
+            val filteredTransactions = database.getEntries().filter { transaction ->
                 when (filterPosition) {
                     1 -> transaction.amount < 0
                     2 -> transaction.amount > 0
@@ -322,6 +331,7 @@ class MainActivity : Activity() {
         }
     }
 
+    // Budget screen har category ka limit aur ab tak ka kharch dikhati hai.
     private fun showBudgets(parent: LinearLayout) {
         parent.addView(makeLabel("Monthly limits help you stay on track.", 14, AppColors.muted).apply {
             setPadding(0, 0, 0, dp(14))
@@ -336,6 +346,7 @@ class MainActivity : Activity() {
         }
     }
 
+    // Report screen monthly income, expenses aur category-wise spending dikhati hai.
     private fun showReports(parent: LinearLayout) {
         val monthTransactions = getCurrentMonthTransactions()
         val income = monthTransactions.filter { it.amount > 0 }.sumOf { it.amount }
@@ -379,6 +390,7 @@ class MainActivity : Activity() {
         }
     }
 
+    // Settings mein currency badal, CSV share, ya local records manage kar sakte hain.
     private fun showSettings(parent: LinearLayout) {
         parent.addView(makeLabel("Make Penny feel like yours.", 14, AppColors.muted).apply {
             setPadding(0, 0, 0, dp(14))
@@ -427,11 +439,13 @@ class MainActivity : Activity() {
         parent.addView(createEmptyCard("About Penny", "Your information stays on this device."))
     }
 
-    private fun getCurrentMonthTransactions(): List<Transaction> {
+    // Aaj ke month ke records nikalta hai taa-ke monthly totals sahi rahen.
+    private fun getCurrentMonthTransactions(): List<MoneyEntry> {
         val currentMonth = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
-        return database.getTransactions().filter { it.date.startsWith(currentMonth) }
+        return database.getEntries().filter { it.date.startsWith(currentMonth) }
     }
 
+    // Saved budgets parhta hai; pehli dafa default limits deta hai.
     private fun getBudgets(): LinkedHashMap<String, Double> {
         val savedBudgets = preferences.getString("budgets", null) ?: return LinkedHashMap(defaultBudgets)
         val budgets = linkedMapOf<String, Double>()
@@ -446,6 +460,7 @@ class MainActivity : Activity() {
         return budgets
     }
 
+    // Budget limits ko phone ki preferences mein save karta hai.
     private fun saveBudgets(budgets: Map<String, Double>) {
         val savedBudgets = budgets.entries.joinToString("|") { (category, limit) ->
             "$category:$limit"
@@ -495,7 +510,7 @@ class MainActivity : Activity() {
         showCurrentScreen()
     }
 
-    private fun createTransactionRow(transaction: Transaction, showDeleteButton: Boolean): View {
+    private fun createTransactionRow(transaction: MoneyEntry, showDeleteButton: Boolean): View {
         val card = createCard()
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val icon = makeLabel(categoryIcons[transaction.category] ?: "•", 18, AppColors.text).apply {
@@ -528,17 +543,18 @@ class MainActivity : Activity() {
         return card
     }
 
-    private fun confirmDeleteTransaction(transaction: Transaction) {
+    private fun confirmDeleteTransaction(transaction: MoneyEntry) {
         AlertDialog.Builder(this)
             .setMessage("Delete this transaction?")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Delete") { _, _ ->
-                database.deleteTransaction(transaction.id)
+                database.deleteEntry(transaction.id)
                 showCurrentScreen()
             }
             .show()
     }
 
+    // Add form kholta hai; Save dabane par fields validate karke record save hota hai.
     private fun showAddTransactionDialog() {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -589,12 +605,14 @@ class MainActivity : Activity() {
         }
 
         val date = dateInput.text.toString().trim().takeIf { isValidDate(it) } ?: todayIsoDate()
+        // Hisaab asaan rakhne ke liye kharch minus aur income plus hoti hai.
         val signedAmount = if (transactionType.selectedItemPosition == 0) -amount else amount
-        database.addTransaction(name, categoryPicker.selectedItem.toString(), signedAmount, date)
+        database.addEntry(name, categoryPicker.selectedItem.toString(), signedAmount, date)
         dialog.dismiss()
         showCurrentScreen()
     }
 
+    // Nayi category aur us ki monthly limit lene wala form kholta hai.
     private fun showAddBudgetDialog() {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -660,7 +678,7 @@ class MainActivity : Activity() {
             .setMessage("This replaces your transactions with the starter examples.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Restore") { _, _ ->
-                database.restoreSampleTransactions()
+                database.restoreSampleEntries()
                 showCurrentScreen()
             }
             .show()
@@ -672,16 +690,17 @@ class MainActivity : Activity() {
             .setMessage("This will remove all transactions saved on this device.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Clear") { _, _ ->
-                database.clearTransactions()
+                database.clearEntries()
                 showCurrentScreen()
             }
             .show()
     }
 
+    // Records ko CSV text bana kar phone ke share menu mein bhejta hai.
     private fun shareTransactionsCsv() {
         val csv = buildString {
             appendLine("Date,Description,Category,Amount")
-            database.getTransactions().forEach { transaction ->
+            database.getEntries().forEach { transaction ->
                 val safeName = transaction.name.replace("\"", "\"\"")
                 appendLine("${transaction.date},\"$safeName\",${transaction.category},${transaction.amount}")
             }
@@ -700,6 +719,7 @@ class MainActivity : Activity() {
         showCurrentScreen()
     }
 
+    // Chuni hui currency ke symbol ke saath amount dikhata hai.
     private fun formatMoney(amount: Double): String {
         val currencySymbol = when (currencyCode) {
             "PKR" -> "Rs "
@@ -712,6 +732,7 @@ class MainActivity : Activity() {
         return currencySymbol + formattedAmount
     }
 
+    // Baqi screens par istemal hone wala safed rounded card banata hai.
     private fun createCard(): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -801,6 +822,7 @@ class MainActivity : Activity() {
         return (value * resources.displayMetrics.density).toInt()
     }
 
+    // In paanch options se neeche wala navigation aur screen title banta hai.
     private enum class Screen(val title: String, val icon: String) {
         OVERVIEW("Overview", "⌂"),
         TRANSACTIONS("Transactions", "↕"),

@@ -9,11 +9,13 @@ Penny is a native Android app built with Kotlin and Android SDK views (no browse
 
 Requirements: Android Studio with Android SDK 35 and JDK 17. The first Gradle sync needs an internet connection to download the Android Gradle Plugin.
 
-## Where things live
+## Code files ka asaan intro
 
-- `MainActivity.kt` builds the screens and handles button taps.
-- `FinanceDatabase.kt` reads and writes transactions in SQLite.
-- `Transaction.kt` describes one income or expense entry.
-- `app/build.gradle.kts` contains the Android app settings.
+- `MainActivity.kt` app ki main file hai. Is mein paanch screens, buttons aur forms hain.
+- `MoneyDatabase.kt` phone ke SQLite database mein records save, read aur delete karti hai.
+- `MoneyEntry.kt` ek income ya kharch ka record batati hai: naam, category, amount aur date.
+- `app/build.gradle.kts` Android app ki build settings rakhti hai.
+
+Code mein Roman Urdu comments har main hissa ka kaam samjhate hain. App explain karte waqt pehle `MainActivity`, phir `MoneyEntry`, aur aakhir mein `MoneyDatabase` dikhayein.
 
 The app keeps transaction amounts signed: expenses are negative, and income is positive. Budget limits and the selected currency are stored in Android preferences.
